@@ -1,11 +1,14 @@
-# Runs `hew-cli catalog build` and commits the output (catalog.json and
-# sources/) to the `data` branch.
+# Runs `hew-cli catalog build`, commits the output (catalog.json,
+# plugin-list.json and sources/) to the `data` branch, and opens an issue
+# for each held plugin version (held.json, never committed).
+#
+# The build needs the plugin-list.json already on `data` and fails without
+# it, so held versions are never released by a lost file. Only the first
+# build has none: run this workflow by hand with "first_plugin_list" ticked.
 #
 # hew-cli comes from the standalone archive the Hew release publishes
 # (hew-cli-v<version>-linux-x86_64.tar.gz plus its .sha256), verified before
-# it runs. HEW_CLI_VERSION names the first Hew release that carries those
-# archives, so the workflow starts working once that tag exists; until then
-# the download step fails.
+# it runs. HEW_CLI_VERSION names the Hew release whose archive is used.
 name: Build catalog
 
 on:
@@ -14,6 +17,11 @@ on:
   schedule:
     - cron: "17 */6 * * *"
   workflow_dispatch:
+    inputs:
+      first_plugin_list:
+        description: "Start a new plugin list (only when the data branch has no plugin-list.json yet)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -23,7 +31,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  HEW_CLI_VERSION: "1.5.0-pre.4"
+  HEW_CLI_VERSION: "1.6.0-pre.4"
 
 jobs:
   build:
@@ -31,6 +39,7 @@ jobs:
     timeout-minutes: 120
     permissions:
       contents: write
+      issues: write
     steps:
       - name: Check out main
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -72,17 +81,35 @@ jobs:
       - name: Build
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          FIRST_PLUGIN_LIST: ${{ inputs.first_plugin_list }}
         run: |
           mkdir -p "$RUNNER_TEMP/out"
-          # --previous lets a source that fails this run keep its last snapshot.
+          # --previous lets a source that fails this run keep its last snapshot,
+          # and holds the previous plugin-list.json.
+          first=()
+          if [ "$FIRST_PLUGIN_LIST" = "true" ]; then
+            if [ -f data/plugin-list.json ]; then
+              echo "::error::data already has a plugin-list.json; run without first_plugin_list"
+              exit 1
+            fi
+            first=(--first-plugin-list)
+          fi
           "$RUNNER_TEMP/hew-cli/hew-cli" catalog build main \
-            --out "$RUNNER_TEMP/out" --previous data
+            --out "$RUNNER_TEMP/out" --previous data "${first[@]}"
 
       - name: Commit to data
         run: |
           cd data
-          git rm -rq --ignore-unmatch catalog.json sources
+          # A hew-cli that writes no list must not delete the published one.
+          if [ ! -f "$RUNNER_TEMP/out/plugin-list.json" ] && [ -f plugin-list.json ]; then
+            echo "::error::the build wrote no plugin-list.json; nothing is committed"
+            exit 1
+          fi
+          git rm -rq --ignore-unmatch catalog.json plugin-list.json sources
           cp "$RUNNER_TEMP/out/catalog.json" catalog.json
+          if [ -f "$RUNNER_TEMP/out/plugin-list.json" ]; then
+            cp "$RUNNER_TEMP/out/plugin-list.json" plugin-list.json
+          fi
           if [ -d "$RUNNER_TEMP/out/sources" ]; then
             cp -R "$RUNNER_TEMP/out/sources" sources
           fi
@@ -95,3 +122,47 @@ jobs:
           git config user.email "catalog-build@users.noreply.github.com"
           git commit -q -m "chore: rebuild the catalog"
           git push origin HEAD:data
+
+      # held.json lists every version held at this build, so an issue that
+      # could not be opened is retried by the next one. A version with an
+      # issue, open or closed, is left alone.
+      - name: Open an issue for each held version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          held="$RUNNER_TEMP/out/held.json"
+          if [ ! -f "$held" ]; then
+            echo "No held.json."
+            exit 0
+          fi
+          if ! jq -e 'type == "array" and all(.[];
+              (.id | type == "string") and (.version | type == "string")
+              and (.sha256 | type == "string") and (.heldFor | type == "array"))' \
+            "$held" > /dev/null; then
+            echo "::error::held.json is not in the expected shape"
+            exit 1
+          fi
+          jq -c '.[]' "$held" > "$RUNNER_TEMP/held.txt"
+          while IFS= read -r entry; do
+            title="$(jq -r '"Held: \(.id) \(.version)"' <<< "$entry")"
+            found="$(gh issue list --state all --search "\"$title\" in:title" \
+              --limit 100 --json title < /dev/null)"
+            if jq -e --arg title "$title" 'any(.[]; .title == $title)' <<< "$found" > /dev/null; then
+              echo "$title: already has an issue."
+              continue
+            fi
+            jq -r '
+              "This version gains authority, so it is held and not offered.",
+              "",
+              "Reasons:",
+              (.heldFor[] | "- `\(if type == "string" then . else tojson end)`"),
+              "",
+              "To release it, add this line to `accepted.json` on `main`, keeping the file sorted. To leave it held, close this issue.",
+              "",
+              "```json",
+              ({id, version, sha256} | tojson),
+              "```"' <<< "$entry" > "$RUNNER_TEMP/held-issue.md"
+            gh issue create --title "$title" --body-file "$RUNNER_TEMP/held-issue.md" < /dev/null
+          done < "$RUNNER_TEMP/held.txt"

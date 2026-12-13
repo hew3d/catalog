@@ -3,9 +3,7 @@
 #
 # hew-cli comes from the standalone archive the Hew release publishes
 # (hew-cli-v<version>-linux-x86_64.tar.gz plus its .sha256), verified before
-# it runs. HEW_CLI_VERSION names the first Hew release that carries those
-# archives, so the workflow starts working once that tag exists; until then
-# the download step fails.
+# it runs. HEW_CLI_VERSION names the Hew release whose archive is used.
 name: Check listing
 
 on:
@@ -13,6 +11,8 @@ on:
     paths:
       - library.json
       - plugins.json
+      - accepted.json
+      - blocked.json
 
 permissions:
   contents: read
@@ -22,7 +22,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  HEW_CLI_VERSION: "1.5.0-pre.4"
+  HEW_CLI_VERSION: "1.6.0-pre.4"
 
 jobs:
   check:
@@ -45,6 +45,54 @@ jobs:
               failed=1
             fi
           done
+
+          # accepted.json and blocked.json hold objects, sorted by id and
+          # then by version, numbers compared as numbers. The ids, versions
+          # and links are held to what the build accepts: a file it refuses
+          # stops every publish, blocks included. A misspelled key in
+          # blocked.json would widen a block, so unknown keys fail.
+          entries='
+            def key: [.id,
+              ((.version // "") | sub("[-+].*"; "") | split(".")
+                | map(tonumber? // 0)),
+              (.version // "")];
+            def textual: type == "object" and all(.[]; type == "string");
+            def ordered: . == sort_by(key)
+              and length == (unique_by([.id, .version]) | length);
+            def segment: "[a-z0-9][a-z0-9-]{0,62}";
+            # `hew` and the Windows device names cannot start an id.
+            def plugin_id: length <= 128
+              and test("\\A" + segment + "(\\." + segment + ")+\\z")
+              and (split(".")[0]
+                | test("\\A(hew|con|prn|aux|nul|com[0-9]|lpt[0-9])\\z") | not);
+            def number: "(0|[1-9][0-9]{0,18})";
+            def pre: "(0|[1-9][0-9]{0,18}|[0-9]*[A-Za-z-][0-9A-Za-z-]*)";
+            def semver: test("\\A" + number + "\\." + number + "\\." + number
+              + "(-" + pre + "(\\." + pre + ")*)?"
+              + "(\\+[0-9A-Za-z-]+(\\.[0-9A-Za-z-]+)*)?\\z");
+            # A host name, an optional port, then no whitespace.
+            def https_link: test("\\Ahttps://([A-Za-z0-9-]+\\.)*"
+              + "[A-Za-z][A-Za-z0-9-]*\\.?(:[0-9]{1,4})?([/?#][^\\s]*)?\\z");'
+          if [ -f accepted.json ] && ! jq -e "$entries"'
+              type == "array"
+              and all(.[]; textual and keys == ["id", "sha256", "version"]
+                and (.id | plugin_id) and (.version | semver)
+                and (.sha256 | test("\\A[0-9a-f]{64}\\z")))
+              and ordered' accepted.json > /dev/null; then
+            echo "::error file=accepted.json::accepted.json must be a sorted array of {id, version, sha256} with no duplicate entries, each a plugin id, a version such as 1.2.0 and 64 hex digits"
+            failed=1
+          fi
+          if [ -f blocked.json ] && ! jq -e "$entries"'
+              type == "array"
+              and all(.[]; textual and has("id") and has("reason")
+                and (keys - ["id", "link", "reason", "version"] == [])
+                and (.id | plugin_id)
+                and ((has("version") | not) or (.version | semver))
+                and ((has("link") | not) or (.link | https_link)))
+              and ordered' blocked.json > /dev/null; then
+            echo "::error file=blocked.json::blocked.json must be a sorted array of {id, version?, reason, link?} with no duplicate entries, each a plugin id, a version such as 1.2.0 and an https link"
+            failed=1
+          fi
           exit "$failed"
 
       - name: Fetch hew-cli
@@ -60,6 +108,22 @@ jobs:
           chmod +x "$dir/hew-cli"
           echo "$dir" >> "$GITHUB_PATH"
           "$dir/hew-cli" --version
+
+      # The build's own validation of the two files. `--catalog` is in a
+      # preview hew-cli from 1.6.0-pre.3 on; an older one answers it
+      # with a usage error (exit 2), and then only the check above applies.
+      - name: Check accepted.json and blocked.json with hew-cli
+        run: |
+          set -u
+          empty="$(mktemp -d)"
+          code=0
+          "$RUNNER_TEMP/hew-cli/hew-cli" catalog check --catalog "$empty" > /dev/null 2>&1 || code=$?
+          rmdir "$empty"
+          case "$code" in
+            0) "$RUNNER_TEMP/hew-cli/hew-cli" catalog check --catalog . ;;
+            2) echo "::warning::this hew-cli cannot check accepted.json and blocked.json; move HEW_CLI_VERSION to one that can" ;;
+            *) echo "::error::hew-cli failed on an empty folder (exit $code)"; exit 1 ;;
+          esac
 
       - name: Check each added reference
         env:

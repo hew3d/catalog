@@ -47,4 +47,25 @@ try() { # <label> <json list added by the pull request>
 try dash-h '["-h"]'
 try dash-dash-help '["--help"]'
 try newline '["github:a/b\nx"]'
+
+# The list check by hew-cli itself: the binary here is the one that has it.
+awk '
+  /^      - name: Check accepted.json and blocked.json with hew-cli$/ { step = 1; next }
+  step && /^      - name:/ { exit }
+  step && /^        run: \|$/ { body = 1; next }
+  body { sub(/^          /, ""); print }
+' "$here/.github/workflows/check.yml" > "$work/lists.sh"
+[ -s "$work/lists.sh" ] || { echo "step not found" >&2; exit 2; }
+mkdir "$work/co"
+lists() { # <pass|fail> <label> <blocked.json>
+  printf '%s\n' "$3" > "$work/co/blocked.json"
+  local got=pass
+  (cd "$work/co" && RUNNER_TEMP="$work/runner" bash -e "$work/lists.sh" > "$work/lists.out" 2>&1) \
+    || got=fail
+  if [ "$got" = "$1" ] && ! grep -q '^::warning' "$work/lists.out"; then echo "ok   $2"
+  else echo "FAIL $2"; cat "$work/lists.out"; fails=$((fails + 1)); fi
+}
+lists pass "hew-cli accepts a good blocked.json" '[{"id":"a.b","reason":"r"}]'
+lists fail "hew-cli refuses a bad version" '[{"id":"a.b","version":"1.2","reason":"r"}]'
+lists fail "hew-cli refuses a misspelled key" '[{"id":"a.b","verison":"1.2.0","reason":"r"}]'
 exit "$fails"
