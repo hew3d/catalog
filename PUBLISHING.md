@@ -100,19 +100,75 @@ A package is a zip with no compression and `hew-plugin.json` at its top
 level. From inside the plugin's folder:
 
 ```
-zip -0 -r ../publish/tool.hewplugin .
+zip -0 -r ../publish/tool-1.0.0.hewplugin .
 ```
 
 The manifest needs a `license`: an SPDX identifier, or a
-`LicenseRef-<name>` with `--license-url` given to `library index` in
-the next step. A listed plugin cannot ask for a `network:`
-permission, cannot use an id that starts `org.hew3d.`, and can require
-only plugins that are listed too.
+`LicenseRef-<name>` with `--license-url` given to `library index`. A
+listed plugin cannot ask for a `network:` permission, cannot use an id
+that starts `org.hew3d.`, and can require only plugins that are listed
+too.
 
 To give the plugin an icon, put a PNG of at most 256 KiB beside the
-package with the same base name: `tool.png` for `tool.hewplugin`.
+package with the same base name: `tool-1.0.0.png` for
+`tool-1.0.0.hewplugin`.
 
-### 2. Write the index
+### 2. Host it on GitHub Pages
+
+For a plugin whose repository is on GitHub, attach each package to a
+release and let a workflow publish the releases to GitHub Pages. No
+package is committed to the repository, and Pages sends
+`Access-Control-Allow-Origin: *` on every file.
+
+A release cannot be the source by itself. A person who clicks a release
+download gets the file. The web app and Shop Mode fetch a package with
+code that runs on Hew's own page, and GitHub redirects a release
+download to a host that sends no `Access-Control-Allow-Origin` header,
+so the browser blocks that fetch. The download links are also signed and
+expire.
+
+Set the workflow up once:
+
+1. Copy [examples/publish-plugin.yml](examples/publish-plugin.yml) to
+   `.github/workflows/publish-plugin.yml` on the default branch. Under
+   `env`, set `SOURCE_NAME` and `SOURCE_LICENSE`. Leave
+   `HEW_CLI_VERSION` as it is.
+2. In Settings > Pages, set Source to "GitHub Actions".
+3. In Settings > Environments > `github-pages`, under "Deployment
+   branches and tags", add a tag rule that matches your release tags,
+   for example `v*`. A run started by a release is on a tag, and the
+   environment allows only the default branch until the rule is there.
+
+Then publish a release for each version. Attach the package, named
+`<name>-<X.Y.Z>.hewplugin`, and the icon if there is one, named
+`<name>-<X.Y.Z>.png`. The version in the file name must be the
+`version` in the manifest, because the workflow picks the newest package
+by its file name. Drafts, pre-releases and assets with any other name
+are skipped.
+
+Publishing a release runs the workflow. So does Actions > Publish
+plugin > Run workflow, from the default branch. Each run downloads the
+packages from every release, writes `hew.json` for the newest version
+and deploys the site. Older packages stay on the site, because the
+catalog keeps past versions for rollback.
+
+The reference of the source is the address of the index:
+
+```
+web:https://<owner>.github.io/<repo>/hew.json
+```
+
+Write the host in lowercase and end the address with `/hew.json`. That
+is the canonical form, and the check refuses any other.
+
+Settle the address before you ask to be listed. A plugin id belongs to
+the first source that publishes it, and a source with another reference
+is another source.
+
+### 3. Or write the index yourself
+
+On any other host, or to keep the packages in a git repository, put the
+package and its icon in a folder and run:
 
 ```
 hew-cli library index ./publish --name "Example Tools" --license MIT
@@ -125,21 +181,26 @@ limit, or two packages with one id stop the run, and nothing is written.
 `hew-cli library index ./publish --check` tells you whether the index
 still matches the packages and icons.
 
-One source holds one version of a plugin at a time. To publish a new
+An index holds one version of a plugin at a time. To publish a new
 version, replace the package and run the command again.
 
-### 3. Host it
+Then do one of these:
 
-Commit the package itself, and the icon, to the repository, or upload
-them with `hew.json` to your web host. A file attached to a GitHub
-release does not work: a browser cannot read it, and the web app and
-phones install from the browser. On a plain web host every file needs
-the header `Access-Control-Allow-Origin: *`, as for items.
+- Upload the folder to a web host that sends
+  `Access-Control-Allow-Origin: *` on every file, as for items. The
+  reference is `web:https://example.org/tools/hew.json`.
+- Commit the folder to a public repository. The reference is
+  `github:owner/repo//publish`, or the form for your host in "3. Host
+  it" above. Every version then adds the package's bytes to the
+  history; a branch of its own, named with `@<ref>`, or a second
+  repository keeps them out of the plugin's source history. Never
+  force-push over or delete a commit that held a published version. The
+  catalog records the commit, and Hew fetches the package from it.
 
 ### 4. Check it and ask to be listed
 
 ```
-hew-cli catalog check github:owner/repo
+hew-cli catalog check web:https://owner.github.io/repo/hew.json
 ```
 
 Besides any failures, the check prints what each plugin may do: its
@@ -149,14 +210,19 @@ adds your reference to `plugins.json`, keeping the list sorted.
 
 ### 5. Publish new versions
 
-Push the new package and index. The catalog builds every six hours and
-records the new version, and Hew offers it as an update after that.
+With the Pages workflow, publish a release that carries the new package.
+Otherwise replace the package, run `library index` again, and push or
+upload the folder. The catalog builds every six hours and records the
+new version, and Hew offers it as an update after that.
 
 - The version must be higher than every version of the plugin already
   published.
 - A published version never changes. Hew checks each download against
   the hash the catalog recorded, so changed bytes under an old version
   number are refused. Publish a new version instead.
+- A published package stays where it is. With the Pages workflow,
+  deleting a release or its package takes the file off the site at the
+  next run, and Hew can no longer install that version.
 - An id belongs to the first source that publishes it.
 
 A new version is **held** when it can do more than the last one: it

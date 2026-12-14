@@ -16,6 +16,8 @@ On `main`, edited by pull request:
 - `removed.json`: sources taken out of the catalog.
 - `accepted.json`: held plugin versions a maintainer has released.
 - `blocked.json`: plugins, or single versions, that Hew must turn off.
+- `examples/publish-plugin.yml`: a workflow a plugin author copies to
+  publish a plugin source on GitHub Pages from the plugin's releases.
 
 On the `data` branch, generated and never edited by hand:
 
