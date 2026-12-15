@@ -1,6 +1,23 @@
 {
-  "built": "2026-12-15T10:00:44Z",
+  "built": "2026-12-15T16:31:39Z",
   "hew": 1,
   "removed": [],
-  "sources": []
+  "sources": [
+    {
+      "author": null,
+      "bytes": 0,
+      "categories": {},
+      "commit": null,
+      "description": null,
+      "homepage": null,
+      "items": 0,
+      "kind": "web",
+      "license": "GPL-3.0",
+      "licenseUrl": null,
+      "name": "TinyCutList",
+      "snapshot": "sources/7dbd78ce8b39189c.json",
+      "source": "web:https://tinyworkshopdesign.github.io/tinycutlist/hew.json",
+      "stale": false
+    }
+  ]
 }

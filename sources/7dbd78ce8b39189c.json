@@ -1,0 +1,23 @@
+{
+  "author": null,
+  "description": null,
+  "hew": 1,
+  "homepage": null,
+  "items": [],
+  "license": "GPL-3.0",
+  "licenseUrl": null,
+  "name": "TinyCutList",
+  "plugins": [
+    {
+      "bytes": 9026501,
+      "hew": 1,
+      "icon": null,
+      "id": "io.github.tinyworkshopdesign.tinycutlist",
+      "key": null,
+      "package": "tinycutlist-0.1.0.hewplugin",
+      "sha256": "35dbff48a0e11c3110c91c4a43544f21c41b7c9630aad002623ece6ce27bf1dc",
+      "signature": null,
+      "version": "0.1.0"
+    }
+  ]
+}
