@@ -67,7 +67,8 @@ redirects are allowed and must stay on `https`.
 hew-cli catalog check github:owner/repo
 ```
 
-Fix every line it prints. No output and exit status 0 means it passes.
+Fix every line it prints. For a source of Library items, no output and
+exit status 0 means it passes.
 The [README](README.md#the-checks) lists the codes.
 
 ## 5. Tell people, or ask to be listed
@@ -203,10 +204,12 @@ Then do one of these:
 hew-cli catalog check web:https://owner.github.io/repo/hew.json
 ```
 
-Besides any failures, the check prints what each plugin may do: its
-permissions, whether it starts with Hew, its windows and its commands.
-A maintainer reads the same printout. Then open a pull request that
-adds your reference to `plugins.json`, keeping the list sorted.
+A failure is a line of the form `<code>: <message>`. No such line and
+exit status 0 means it passes. The check also prints what each plugin
+may do: its permissions, whether it starts with Hew, its windows and
+its commands. A maintainer reads the same printout. Then open a pull
+request that adds your reference to `plugins.json`, keeping the list
+sorted.
 
 ### 5. Publish new versions
 

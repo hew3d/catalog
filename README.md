@@ -41,7 +41,8 @@ The host caches both for five minutes.
    `plugins.json`.
 2. The `Check listing` workflow (`check.yml`) runs `hew-cli catalog
    check` on each reference the pull request adds. It finds them by a
-   diff against the merge commit's first parent.
+   diff against the merge commit's first parent. GitHub can hold the
+   run on a pull request from a fork until a maintainer approves it.
 3. A maintainer reviews the pull request, confirms the list is still
    sorted with no duplicates, and merges it. For a plugin source the
    maintainer also reads what the check printed for each plugin: its
@@ -79,17 +80,20 @@ it. The record is `plugin-list.json`.
 
 ### What the build records
 
-For each source in `plugins.json` the build resolves the head commit
-once and reads `hew.json`, the packages and the icons at that commit.
-For every plugin entry it compares the id and version with the record:
+For each git source in `plugins.json` the build resolves the head
+commit once and reads `hew.json`, the packages and the icons at that
+commit. A web source has no commit, and the build reads the same files
+at the source's address. For every plugin entry it compares the id and
+version with the record:
 
 - A version already recorded with the same hash is left alone.
 - A new version is fetched and checked (the plugin codes under "The
   checks"). One that fails is not recorded, the build prints `plugin
   refused: <code>: <message>`, and the other sources carry on.
-- A version that passes is recorded with its source, commit, package
-  path, SHA-256, size, permissions and status. Hew fetches the package
-  from that commit and refuses it if the bytes differ, so a published
+- A version that passes is recorded with its source, package path,
+  SHA-256, size, permissions and status, and for a git source the
+  commit. Hew fetches the package from that commit, or from a web
+  source's address, and refuses it if the bytes differ, so a published
   version can never change.
 
 The newest `ok` version of every plugin is fetched again at each build.
@@ -200,8 +204,9 @@ If the file is later lost or damaged, restore it from the history of
 
 `hew-cli catalog check <reference>` reads one source the way the web app
 does. It prints one line, `<code>: <message>`, for the first failure of
-each kind, and exits 1 if anything failed. Exit status 0 is a pass, with
-no output for a source of Library items.
+each kind, and exits 1 if anything failed. A pass is exit status 0 with
+no failure lines. For a source of Library items that is no output at
+all.
 
 For each plugin the check also prints what the plugin may do, and that
 printout is what a maintainer reads in a listing pull request:
