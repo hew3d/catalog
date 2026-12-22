@@ -130,6 +130,17 @@ newest `ok` or `gone` version:
 
 Taking something away never holds a version.
 
+**A version that has a window is always held.** If a version's manifest
+declares a window (`contributes.windows`), the build holds it as
+`declares_window` until a maintainer has read its code and accepted it.
+That applies to a plugin's first version and to every version after it,
+whether or not anything else changed. The reason: in Chromium-based
+browsers the script in a plugin's window can send out what the plugin
+reads, and Hew cannot stop it, so someone reads that script before
+people are offered it. Expect a first listing with a window to take
+longer than one without. A plugin that can do its job with menu items,
+commands and print pages, and no window, is not held for this.
+
 The build opens one issue per held version, titled `Held: <id>
 <version>`, with the reasons and a line of JSON. To release the
 version, add that line to `accepted.json` by pull request:
