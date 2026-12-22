@@ -112,9 +112,15 @@ the largest plugin entry.
 
 ### Held versions
 
-A plugin's first recorded version is `ok`. A later version is recorded
-as `held`, and Hew does not offer it, when it can do more than the
-newest `ok` or `gone` version:
+A held version is recorded as `held`, and Hew does not offer it. There
+are two ways to be held.
+
+A version that has a window is always held, first version or not; the
+paragraph under the table says why. Any other first version of a plugin
+is `ok`.
+
+A later version is also held when it can do more than the newest `ok`
+or `gone` version:
 
 | Reason | The new version |
 |---|---|
@@ -134,7 +140,8 @@ Taking something away never holds a version.
 declares a window (`contributes.windows`), the build holds it as
 `declares_window` until a maintainer has read its code and accepted it.
 That applies to a plugin's first version and to every version after it,
-whether or not anything else changed. The reason: in Chromium-based
+whether or not anything else changed. A version already accepted stays
+listed. The reason: in Chromium-based
 browsers the script in a plugin's window can send out what the plugin
 reads, and Hew cannot stop it, so someone reads that script before
 people are offered it. Expect a first listing with a window to take
