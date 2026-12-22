@@ -1,6 +1,6 @@
 {
   "blocked": [],
-  "built": "2026-12-22T13:54:15Z",
+  "built": "2026-12-22T17:29:59Z",
   "hew": 1,
   "plugins": [
     {
@@ -9,7 +9,7 @@
         "url": "https://github.com/TinyWorkshopDesign"
       },
       "description": "Cut lists and cutting diagrams for Hew models.",
-      "highest": "0.1.1",
+      "highest": "0.1.2",
       "id": "io.github.tinyworkshopdesign.tinycutlist",
       "license": "GPL-3.0",
       "listed": true,
@@ -93,7 +93,6 @@
             "windows": true
           },
           "bytes": 9027802,
-          "heldFor": "permission_added",
           "hewRange": ">=1.6.0-pre.3",
           "optionalPermissions": [],
           "package": "tinycutlist-0.1.2.hewplugin",
@@ -108,7 +107,7 @@
           "seen": "2026-12-22T13:54:15Z",
           "sha256": "a32f74cafcd8602994f44c20842ba39508a1de2ce568cc481b5679866422a8d6",
           "startup": false,
-          "status": "held",
+          "status": "ok",
           "version": "0.1.2",
           "windows": true
         },
