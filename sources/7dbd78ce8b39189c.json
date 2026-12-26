@@ -14,10 +14,10 @@
       "icon": null,
       "id": "io.github.tinyworkshopdesign.tinycutlist",
       "key": null,
-      "package": "tinycutlist-0.1.3.hewplugin",
-      "sha256": "ab4e33238e0527f5e8952601dd1afc51adf2337f85b8f4f2b0c1a2a384182349",
+      "package": "tinycutlist-0.1.4.hewplugin",
+      "sha256": "b4d77680231440a431dd9efc7bb5c93729f79db520f66539abdb10829e28dd7b",
       "signature": null,
-      "version": "0.1.3"
+      "version": "0.1.4"
     }
   ]
 }

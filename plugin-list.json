@@ -1,6 +1,6 @@
 {
   "blocked": [],
-  "built": "2026-12-26T05:45:41Z",
+  "built": "2026-12-26T12:54:23Z",
   "hew": 1,
   "plugins": [
     {
@@ -9,7 +9,7 @@
         "url": "https://github.com/TinyWorkshopDesign"
       },
       "description": "Cut lists and cutting diagrams for Hew models.",
-      "highest": "0.1.3",
+      "highest": "0.1.4",
       "id": "io.github.tinyworkshopdesign.tinycutlist",
       "license": "GPL-3.0",
       "listed": true,
@@ -17,6 +17,100 @@
       "shop": true,
       "source": "web:https://tinyworkshopdesign.github.io/tinycutlist/hew.json",
       "versions": [
+        {
+          "api": 1,
+          "authority": {
+            "commands": [
+              {
+                "class": "read_only",
+                "id": "count_parts",
+                "permission": "model.read"
+              },
+              {
+                "class": "read_only",
+                "id": "cut_list",
+                "permission": "model.read"
+              },
+              {
+                "class": "read_only",
+                "id": "get_stock",
+                "permission": "model.read"
+              },
+              {
+                "class": "read_only",
+                "id": "set_stock",
+                "permission": "model.read"
+              },
+              {
+                "class": "read_only",
+                "id": "diagrams.count",
+                "permission": "model.read"
+              },
+              {
+                "class": "read_only",
+                "id": "diagrams.page",
+                "permission": "model.read"
+              },
+              {
+                "class": "read_only",
+                "id": "cutlist.count",
+                "permission": "model.read"
+              },
+              {
+                "class": "read_only",
+                "id": "cutlist.page",
+                "permission": "model.read"
+              },
+              {
+                "class": "read_only",
+                "id": "labels.count",
+                "permission": "model.read"
+              },
+              {
+                "class": "read_only",
+                "id": "labels.page",
+                "permission": "model.read"
+              }
+            ],
+            "contributes": [
+              "actions",
+              "exportFormats",
+              "menus",
+              "printPages",
+              "toolbars",
+              "windows"
+            ],
+            "name": "TinyCutList",
+            "optionalPermissions": [],
+            "permissions": [
+              "model.read",
+              "attributes.write",
+              "view",
+              "files",
+              "clipboard"
+            ],
+            "startup": false,
+            "windows": true
+          },
+          "bytes": 9035886,
+          "hewRange": ">=1.6.0-pre.3",
+          "optionalPermissions": [],
+          "package": "tinycutlist-0.1.4.hewplugin",
+          "permissions": [
+            "model.read",
+            "attributes.write",
+            "view",
+            "files",
+            "clipboard"
+          ],
+          "requires": [],
+          "seen": "2026-12-26T12:54:23Z",
+          "sha256": "b4d77680231440a431dd9efc7bb5c93729f79db520f66539abdb10829e28dd7b",
+          "startup": false,
+          "status": "ok",
+          "version": "0.1.4",
+          "windows": true
+        },
         {
           "api": 1,
           "authority": {
