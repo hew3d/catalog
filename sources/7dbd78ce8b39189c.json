@@ -9,15 +9,15 @@
   "name": "TinyCutList",
   "plugins": [
     {
-      "bytes": 9037209,
+      "bytes": 9056733,
       "hew": 1,
       "icon": null,
       "id": "io.github.tinyworkshopdesign.tinycutlist",
       "key": null,
-      "package": "tinycutlist-0.1.5.hewplugin",
-      "sha256": "024651b490c97cd76854327f891862e3a487d4c32946aac14014e08835354f2a",
+      "package": "tinycutlist-0.1.6.hewplugin",
+      "sha256": "a36d2c6b08320e8869a7db8d012e1f8e56ba3a1ab67de0084db6e9ba96117cc9",
       "signature": null,
-      "version": "0.1.5"
+      "version": "0.1.6"
     }
   ]
 }
